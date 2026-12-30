@@ -1,0 +1,103 @@
+RePulse - Hotel Booking Risk Prediction | Execution Log
+
+========================================================================
+1. DATA & PRE-PROCESSING
+========================================================================
+Baris sebelum cleaning : 119,390 (32 kolom)
+Missing values         : {'children': 4, 'country': 488, 'agent': 16340, 'company': 112593}
+Kolom leakage dibuang  : ['reservation_status', 'reservation_status_date']
+Baris sesudah cleaning : 118,564 (826 baris tidak valid dihapus)
+Proporsi kelas         : 0 = Tidak Batal 62.74% | 1 = Batal 37.26%
+Fitur model (18)       : ['lead_time', 'adr', 'total_nights', 'adults', 'children', 'previous_cancellations', 'previous_bookings_not_canceled', 'booking_changes', 'days_in_waiting_list', 'total_of_special_requests', 'is_repeated_guest', 'room_mismatch', 'has_agent', 'hotel', 'meal', 'market_segment', 'deposit_type', 'customer_type']
+Split 80:20 stratified : train 94,851 | test 23,713
+
+========================================================================
+2. TRAINING & EVALUASI 3 MODEL (TEST SET)
+========================================================================
+
+--- Logistic Regression ---
+              precision    recall  f1-score   support
+
+ Tidak Batal     0.7991    0.9337    0.8612     14878
+       Batal     0.8441    0.6048    0.7046      8835
+
+    accuracy                         0.8111     23713
+   macro avg     0.8216    0.7692    0.7829     23713
+weighted avg     0.8159    0.8111    0.8028     23713
+
+ROC-AUC: 0.8526 | Confusion Matrix: TN=13,891 FP=987 FN=3,492 TP=5,343
+Waktu training: 1.7 detik
+
+--- Naive Bayes ---
+              precision    recall  f1-score   support
+
+ Tidak Batal     0.7239    0.9897    0.8362     14878
+       Batal     0.9546    0.3642    0.5273      8835
+
+    accuracy                         0.7567     23713
+   macro avg     0.8392    0.6770    0.6817     23713
+weighted avg     0.8098    0.7567    0.7211     23713
+
+ROC-AUC: 0.8103 | Confusion Matrix: TN=14,725 FP=153 FN=5,617 TP=3,218
+Waktu training: 0.2 detik
+
+--- SVM (Linear) ---
+              precision    recall  f1-score   support
+
+ Tidak Batal     0.8025    0.9193    0.8569     14878
+       Batal     0.8199    0.6190    0.7054      8835
+
+    accuracy                         0.8074     23713
+   macro avg     0.8112    0.7691    0.7812     23713
+weighted avg     0.8090    0.8074    0.8005     23713
+
+ROC-AUC: 0.8479 | Confusion Matrix: TN=13,677 FP=1,201 FN=3,366 TP=5,469
+Waktu training: 2.2 detik
+
+========================================================================
+3. PERBANDINGAN & MODEL PEMENANG
+========================================================================
+                     accuracy  precision  recall  f1_score  roc_auc
+Logistic Regression    0.8111     0.8441  0.6048    0.7046   0.8526
+Naive Bayes            0.7567     0.9546  0.3642    0.5273   0.8103
+SVM (Linear)           0.8074     0.8199  0.6190    0.7054   0.8479
+
+Model pemenang (F1-Score tertinggi): SVM (Linear)
+
+Is it good enough?
+Cukup baik sebagai alat bantu prioritas, tetapi bukan untuk keputusan otomatis penuh. SVM (Linear) mencapai akurasi 80.7%, dibanding 62.7% jika semua reservasi ditebak tidak batal, dengan ROC-AUC 0.848. Dari reservasi yang diprediksi batal, 82.0% memang batal (precision), dan model menangkap 61.9% dari seluruh pembatalan (recall). Artinya 38.1% pembatalan masih lolos, sehingga keputusan akhir tetap perlu ditinjau revenue manager.
+
+========================================================================
+4. REVENUE AT RISK (TEST SET)
+========================================================================
+Total nilai reservasi             : $8,544,364.18
+Total Revenue at Risk (prediksi)  : $3,371,534.54
+Nilai reservasi yang aktual batal : $3,341,029.38
+Jumlah per tier                   : {'Low': 15095, 'Medium': 4837, 'High': 3781}
+Tingkat batal aktual per tier     : Low 17.3%, Medium 53.2%, High 96.4%
+
+5 contoh hasil prediksi:
+       hotel  lead_time deposit_type    adr  total_nights  risk_score risk_tier  revenue_at_risk  is_canceled
+  City Hotel         21   No Deposit  67.58             6       33.20       Low           134.47            1
+  City Hotel         44   Non Refund  75.00             3       94.80      High           213.19            1
+  City Hotel          5   No Deposit 110.01             5       11.50       Low            63.11            0
+Resort Hotel        166   No Deposit  62.00             1       26.80       Low            16.63            0
+Resort Hotel          0   No Deposit  39.00             1        2.50       Low             0.99            0
+
+========================================================================
+5. EKSPOR ASET
+========================================================================
+Top 10 koefisien Logistic Regression:
+deposit_type_Non Refund          +3.542
+previous_cancellations           +2.200
+room_mismatch                    -1.807
+deposit_type_No Deposit          -1.741
+deposit_type_Refundable          -1.648
+previous_bookings_not_canceled   -0.728
+market_segment_Online TA         +0.678
+meal_FB                          +0.673
+is_repeated_guest                -0.570
+total_of_special_requests        -0.561
+
+Tersimpan: models/best_model.joblib (0.004 MB), 3 grafik PNG, metrics_summary.json, execution_log.txt, data/sample_bookings.csv
+Selesai dalam 5.9 detik.
